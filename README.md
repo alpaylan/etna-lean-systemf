@@ -5,8 +5,9 @@ System F with subtyping (F<:) property-based testing workload for
 
 A native Lean 4 port (no extraction) of ETNA's System F workload: github.com/jwshii/etna,
 `workloads/Coq/SystemF` (line-by-line port, via etna-rocq-systemf: `Src/Impl.v`, `Src/Spec.v`,
-`Strategies/BespokeGenerator.v`), with a second bespoke generator ported from the Racket workload
-(etna-racket-systemf, `src/Generation.rkt`). Types and terms use de Bruijn indices for both term
+`Strategies/BespokeGenerator.v`, except that `getBound` shifts the bound it returns, as the Haskell
+and Racket workloads do; Rocq's version is a mutant, see below), with a second bespoke generator
+ported from the Racket workload (etna-racket-systemf, `src/Generation.rkt`). Types and terms use de Bruijn indices for both term
 and type variables. The shared runner, test loop and property combinators come from
 [etna-lean-lib](https://github.com/alpaylan/etna-lean-lib).
 Part of [ephyra](https://github.com/datadog-labs/ephyra) (bug quantification).
@@ -50,7 +51,7 @@ correct code, `/-|| m -/` introduces variant `m` whose code sits in a `/-|` ... 
 is currently active in `Impl.lean`. The correct code is active in the checked-in file.
 
 ```
-marauders list                        # 11 variations, 18 mutants
+marauders list                        # 12 variations, 19 mutants
 marauders set subst_var_flip          # activate a mutant in place
 lake build && lake exe etna SystemF active all bespoke
 marauders reset                       # back to the correct code
@@ -60,16 +61,31 @@ etna-cli does the same: it runs marauders `reset_all` + `set_variant` for the ta
 then the build step (`lake build`), then the `solve` step
 (`lake exe etna SystemF active ${property} ${strategy} --seed ${seed}`, run in `${workload_path}`).
 
-As in Rocq, the type checker (`getVar`, `promoteTVar`, `subCheck`, `getTyp`, `typeCheck`) is part of
-`Impl.lean` and calls `tshift` and `tsubst`, so under a `tshift_*` or `tsubst_*` mutant the type
-checker that judges the properties is mutated too.
+As in Rocq, the type checker (`getVar`, `getBound`, `promoteTVar`, `subCheck`, `getTyp`,
+`typeCheck`) is part of `Impl.lean` and calls `tshift` and `tsubst`, so under a `tshift_*` or
+`tsubst_*` mutant the type checker that judges the properties is mutated too.
+
+### `getBound`: the one difference from Rocq
+
+Rocq's `getBound` (`Src/Impl.v`) returns a type variable's bound unshifted, i.e. in the
+environment where the variable was bound rather than in the environment of the lookup (`getVar`
+does shift a variable's type past the type binders after it). ETNA's Haskell FSUB workload
+(github.com/jwshii/etna, `workloads/Haskell/FSUB/src/Util.hs`) and Racket workload
+(`src/Util.rkt`) shift it (`tshift 0` at every `EBound` on the way out), and the base code here
+follows them. With Rocq's `getBound` the correct code fails both properties: in the environment
+`[A<:Top, B<:Top→A]` it reads `B`'s bound as `Top→B`, so it accepts `ΛA. ΛB<:(Top→A). λb:B. b b`
+at type `B→B`, and after the type beta step the reduct has type `B→Top`, which is not a subtype
+of `B→B`. For example `TApp (TAbs Top (TAbs (Arr Top (TVar 0)) (Abs (TVar 0) (App (Var 0) (Var 0))))) Top`
+(13 type and term nodes; an exhaustive search over closed terms with in-scope indices finds no
+smaller failing one) gives `SinglePreserve` and `MultiPreserve` `some false`. Rocq's `getBound` is
+kept as a 19th mutant, `get_bound_no_shift`.
 
 ## Contents
 
 ```
 EtnaLean/SystemF/Base.lean        Typ, Term, Env, Ctx (shared by the correct code and every mutant)
 EtnaLean/SystemF/Impl.lean        tshift, shift, shiftTyp, tsubst, subst, substTyp, pstep, multistep,
-                                  the type checker, with the 18 mutants
+                                  the type checker, with the 19 mutants
 EtnaLean/SystemF/SpecLib.lean     mtypeCheck, sizeF (Spec.v's helpers)
 EtnaLean/SystemF/Props.lean       the properties' record
 EtnaLean/SystemF/Spec.lean        SinglePreserve, MultiPreserve (over the active Impl)
@@ -106,31 +122,34 @@ results/systemf-seed0.jsonl       the seed-0 campaign (below)
 
   Neither bespoke generator calls the implementation under test: they use their own copy of the
   correct `tshift`, so the inputs do not depend on the active mutant.
-- **Mutations** (18): `tshift_tvar_all`, `tshift_tvar_no_incr`, `tshift_all_no_incr`,
+- **Mutations** (19): `tshift_tvar_all`, `tshift_tvar_no_incr`, `tshift_all_no_incr`,
   `shift_var_all`, `shift_var_no_incr`, `shift_abs_no_incr`, `shift_typ_tabs_no_incr`,
   `tsubst_tvar_flip`, `tsubst_tvar_no_shift`, `tsubst_tvar_over_shift`, `tsubst_all_no_tshift`,
   `subst_var_flip`, `subst_var_no_decr`, `subst_abs_no_shift`, `subst_abs_no_incr`,
   `subst_tabs_no_shift`, `subst_typ_tabs_no_incr`, `subst_typ_tabs_no_shift` (Rocq's names;
-  the Racket workload calls `tsubst_all_no_tshift` `tsubst_all_no_shift`).
+  the Racket workload calls `tsubst_all_no_tshift` `tsubst_all_no_shift`), and
+  `get_bound_no_shift` (Rocq's `getBound`, see above).
 
 ## Campaign results
 
 `results/systemf-seed0.jsonl`: every (variant, property, strategy), seed 0, size 10, 10^5 attempts,
-with `--shrink` (114 runs; the `variant` field is the activated mutant, `base` for the correct code;
+with `--shrink` (120 runs; the `variant` field is the activated mutant, `base` for the correct code;
 each mutant ran as `active` after `marauders set`).
 
 - **Base code**: `bespoke` and `bespokeRecursive` pass both properties at 10^5 tests (and at 10^6,
   seed 0, not in the file); `typeBased` passes both with 3 tests and 99,997 discards.
-- **`bespokeRecursive`** finds all **36/36** (mutation, property) pairs (median 45.5 tests to the
-  failure, at most 11,196, all under 0.2 s).
-- **`bespoke`** finds **20/36**: the 10 mutants `tshift_tvar_all`, `tshift_all_no_incr`,
+- **`bespokeRecursive`** finds **36/38** (mutation, property) pairs, all but `get_bound_no_shift`'s
+  two (median 45.5 tests to the failure, at most 11,196, all under 0.3 s).
+- **`bespoke`** finds **20/38**: the 10 mutants `tshift_tvar_all`, `tshift_all_no_incr`,
   `shift_var_all`, `shift_abs_no_incr`, `shift_typ_tabs_no_incr`, `tsubst_tvar_flip`,
   `tsubst_tvar_over_shift`, `subst_var_flip`, `subst_abs_no_incr`, `subst_typ_tabs_no_incr`, under
   both properties (median 31 tests, at most 12,761). It does not find the other 8 (`tshift_tvar_no_incr`,
   `shift_var_no_incr`, `tsubst_tvar_no_shift`, `tsubst_all_no_tshift`, `subst_var_no_decr`,
   `subst_abs_no_shift`, `subst_tabs_no_shift`, `subst_typ_tabs_no_shift`) at 10^5 tests, nor at
-  10^6 (seed 0).
-- **`typeBased`** finds **0/36**.
+  10^6 (seed 0), nor `get_bound_no_shift`.
+- **`typeBased`** finds **0/38**.
+- **`get_bound_no_shift`** is found by no strategy, at 10^5 tests nor (`bespoke`, `bespokeRecursive`)
+  at 10^6 (seed 0).
 
 Why `bespoke` misses 8 mutants: Rocq's `genExactTerm` builds the bodies of `Abs` and `TAbs` with
 `genExactTerm0`, which has no applications, so every `App` and `TApp` it generates is outside every
@@ -143,11 +162,19 @@ of them, and small hand-made terms also fail on each (for example `Abs Top (App 
 for `subst_var_no_decr`). For comparison, the Racket workload's published results have both of its
 bespoke strategies solving all 18 mutants under both properties.
 
-The etna.toml tasks are all 36 (mutation, property) pairs, all active. Each witness is that
+Why no strategy finds `get_bound_no_shift`: both bespoke generators build a term of an exact type
+(a function at exactly `Arr ty1 ty` for an argument of type exactly `ty1`, a type application whose
+argument equals the bound), so their terms type-check without subsumption: `promoteTVar` never has
+to follow a type variable's bound and `subCheck` never has to follow one either. `getBound`'s
+result is then used only by `wfTyp`, which looks only at whether a bound exists, and the shift does
+not change that. Triggering the mutant needs a variable whose type is a type variable used through
+its bound (like `b b` with `b : B`, `B <: Top→A` above), which neither generator produces.
+
+The etna.toml tasks are all 38 (mutation, property) pairs, all active. Each witness is that
 campaign row's shrunk counterexample, `bespoke`'s where `bespoke` finds the pair and
-`bespokeRecursive`'s otherwise (each witness's `note` says which), written as `(arg1 ...)`: the
-input `repr`s with whitespace collapsed, each non-atomic one in parentheses (the Rocq workloads'
-form). Every witness passes both properties on the correct code and fails its property on its
+`bespokeRecursive`'s otherwise, and for `get_bound_no_shift` the hand-made 13-node term above
+(each witness's `note` says which), written as `(arg1 ...)`: the input `repr`s with whitespace
+collapsed, each non-atomic one in parentheses (the Rocq workloads' form). Every witness passes both properties on the correct code and fails its property on its
 mutant.
 
 `etna.toml` starts with a baseline group (`mutations = []`, both properties, no witnesses), so

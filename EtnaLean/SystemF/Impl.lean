@@ -3,7 +3,10 @@ import EtnaLean.SystemF.Base
 # ETNA System F: the implementation, with its mutants
 
 A line-by-line port of `etna-rocq-systemf/Src/Impl.v` (`workloads/Coq/SystemF/Src/Impl.v` of
-github.com/jwshii/etna), with all 18 mutants (`tshift_*`, `shift_*`, `tsubst_*`, `subst_*`).
+github.com/jwshii/etna), with all 18 of its mutants (`tshift_*`, `shift_*`, `tsubst_*`, `subst_*`),
+and one difference: `getBound` shifts the bound it returns, as ETNA's Haskell FSUB and Racket
+workloads do, and Rocq's unshifted `getBound` is a 19th mutant, `get_bound_no_shift` (see
+`getBound`).
 `shift`'s cutoff is an `Int`, as Coq's `Z`, and `Int.toNat` matches Coq's `Z.to_nat` (negative
 integers saturate to `0`).
 
@@ -225,11 +228,27 @@ def getVar : Env → Nat → Option Typ
   | EVar _ ty, 0 => some ty
   | EVar e' _, x' => getVar e' (x' - 1)
 
-/-- The bound of type variable `x`. -/
+/-- The bound of type variable `x` (shifted over the type variables bound after it, as `getVar`
+shifts a variable's type). Rocq's `getBound` (Impl.v) returns the bound unshifted, i.e. in the
+environment where it was bound rather than in `e`; ETNA's Haskell FSUB (`src/Util.hs`) and Racket
+(`src/Util.rkt`) workloads shift it, and the base code here follows them. Rocq's version is the
+mutant `get_bound_no_shift`: it accepts `ΛA<:Top. ΛB<:(Top→A). λb:B. b b` at type `B→B` (it reads
+`B`'s bound as `Top→B`), so for example
+`TApp (TAbs Top (TAbs (Arr Top (TVar 0)) (Abs (TVar 0) (App (Var 0) (Var 0))))) Top` steps to a term
+whose type is not a subtype of the input's. -/
 def getBound : Env → Nat → Option Typ
   | .Empty, _ => none
   | EVar e' _, x' => getBound e' x'
-  | EBound e' ty, x' => if x' = 0 then some ty else getBound e' (x' - 1)
+  | EBound e' ty, x' =>
+    /-| get_bound -/
+    match (if x' = 0 then some ty else getBound e' (x' - 1)) with
+    | some ty' => some (tshift 0 ty')
+    | none => none
+    /-|| get_bound_no_shift -/
+    /-|
+    if x' = 0 then some ty else getBound e' (x' - 1)
+    -/
+    /- |-/
 
 /-! ## Well-formedness -/
 

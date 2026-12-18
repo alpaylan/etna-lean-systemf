@@ -23,6 +23,7 @@ mutations = [
   "subst_tabs_no_shift",
   "subst_typ_tabs_no_incr",
   "subst_typ_tabs_no_shift",
+  "get_bound_no_shift",
 ]
 
 # Baseline: no mutation active (marauders reset_all), i.e. the correct code; every property
@@ -36,7 +37,7 @@ tasks = [
 
 # Each witness is the counterexample the seed-0 campaign (results/systemf-seed0.jsonl) found for
 # that (mutation, property), shrunk (--shrink), in the (arg1 ...) form: bespoke's where bespoke
-# finds it, otherwise bespokeRecursive's (see each witness's note).
+# finds it, otherwise bespokeRecursive's, otherwise a hand-made one (see each witness's note).
 
 [[tasks]]
 mutations = ["tshift_tvar_all"]
@@ -48,7 +49,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 31, symbol = "SystemF.Impl.tshift" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 34, symbol = "SystemF.Impl.tshift" }]
 
 [tasks.bug]
 short_name = "tshift_tvar_all"
@@ -65,7 +66,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 35, symbol = "SystemF.Impl.tshift" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 38, symbol = "SystemF.Impl.tshift" }]
 
 [tasks.bug]
 short_name = "tshift_tvar_no_incr"
@@ -82,7 +83,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 44, symbol = "SystemF.Impl.tshift" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 47, symbol = "SystemF.Impl.tshift" }]
 
 [tasks.bug]
 short_name = "tshift_all_no_incr"
@@ -99,7 +100,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 55, symbol = "SystemF.Impl.shift" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 58, symbol = "SystemF.Impl.shift" }]
 
 [tasks.bug]
 short_name = "shift_var_all"
@@ -116,7 +117,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 59, symbol = "SystemF.Impl.shift" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 62, symbol = "SystemF.Impl.shift" }]
 
 [tasks.bug]
 short_name = "shift_var_no_incr"
@@ -133,7 +134,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 67, symbol = "SystemF.Impl.shift" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 70, symbol = "SystemF.Impl.shift" }]
 
 [tasks.bug]
 short_name = "shift_abs_no_incr"
@@ -150,7 +151,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 84, symbol = "SystemF.Impl.shiftTyp" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 87, symbol = "SystemF.Impl.shiftTyp" }]
 
 [tasks.bug]
 short_name = "shift_typ_tabs_no_incr"
@@ -167,7 +168,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 98, symbol = "SystemF.Impl.tsubst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 101, symbol = "SystemF.Impl.tsubst" }]
 
 [tasks.bug]
 short_name = "tsubst_tvar_flip"
@@ -184,7 +185,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 103, symbol = "SystemF.Impl.tsubst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 106, symbol = "SystemF.Impl.tsubst" }]
 
 [tasks.bug]
 short_name = "tsubst_tvar_no_shift"
@@ -201,7 +202,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 108, symbol = "SystemF.Impl.tsubst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 111, symbol = "SystemF.Impl.tsubst" }]
 
 [tasks.bug]
 short_name = "tsubst_tvar_over_shift"
@@ -218,7 +219,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 118, symbol = "SystemF.Impl.tsubst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 121, symbol = "SystemF.Impl.tsubst" }]
 
 [tasks.bug]
 short_name = "tsubst_all_no_tshift"
@@ -235,7 +236,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 130, symbol = "SystemF.Impl.subst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 133, symbol = "SystemF.Impl.subst" }]
 
 [tasks.bug]
 short_name = "subst_var_flip"
@@ -252,7 +253,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 135, symbol = "SystemF.Impl.subst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 138, symbol = "SystemF.Impl.subst" }]
 
 [tasks.bug]
 short_name = "subst_var_no_decr"
@@ -269,7 +270,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 144, symbol = "SystemF.Impl.subst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 147, symbol = "SystemF.Impl.subst" }]
 
 [tasks.bug]
 short_name = "subst_abs_no_shift"
@@ -286,7 +287,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 148, symbol = "SystemF.Impl.subst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 151, symbol = "SystemF.Impl.subst" }]
 
 [tasks.bug]
 short_name = "subst_abs_no_incr"
@@ -303,7 +304,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 157, symbol = "SystemF.Impl.subst" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 160, symbol = "SystemF.Impl.subst" }]
 
 [tasks.bug]
 short_name = "subst_tabs_no_shift"
@@ -320,7 +321,7 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 172, symbol = "SystemF.Impl.substTyp" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 175, symbol = "SystemF.Impl.substTyp" }]
 
 [tasks.bug]
 short_name = "subst_typ_tabs_no_incr"
@@ -337,9 +338,26 @@ tasks = [
 [tasks.injection]
 kind = "marauders"
 files = ["EtnaLean/SystemF/Impl.lean"]
-locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 176, symbol = "SystemF.Impl.substTyp" }]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 179, symbol = "SystemF.Impl.substTyp" }]
 
 [tasks.bug]
 short_name = "subst_typ_tabs_no_shift"
 invariant = "substTyp t x ty must apply tsubst _ x ty to every type annotation of t, x growing by one and ty shifted by tshift 0 under each TAbs, so that a type beta step of pstep preserves the type of a closed well-typed term."
 how_triggered = "Under TAbs, ty is not shifted, so an open type argument (one mentioning an outer type variable) substituted under a TAbs is captured by it."
+
+[[tasks]]
+mutations = ["get_bound_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))", note = "hand-made (no strategy finds it in 10^5 tests at seed 0); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))", note = "hand-made (no strategy finds it in 10^5 tests at seed 0); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 247, symbol = "SystemF.Impl.getBound" }]
+
+[tasks.bug]
+short_name = "get_bound_no_shift"
+invariant = "getBound e x must return type variable x's bound shifted into e (tshift 0 once per EBound from where it was bound out to e, as getVar shifts a variable's type), so that promoteTVar and subCheck chase bounds that refer to the right binders, and the type checker accepts only terms whose reducts keep their type."
+how_triggered = "Rocq's getBound (Impl.v), which returns the bound unshifted, in the environment where it was bound: a bound that mentions an outer type variable is read one binder too close per type binder in between. In env [A<:Top, B<:Top\u2192A] it reads B's bound as Top\u2192B, so the checker accepts \u039bA. \u039bB<:(Top\u2192A). \u03bbb:B. b b at type B\u2192B; instantiating A renumbers the bounds and the reduct gets type B\u2192Top, not a subtype of B\u2192B."
