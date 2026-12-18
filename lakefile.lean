@@ -19,4 +19,4 @@ variations), the properties, the strategies, and the runner's workload value. -/
 /-- The correctness proofs about the correct code (`Lib/`). The `Axioms.lean` file is not built;
 `lake lean EtnaLean/SystemF/Lib/Axioms.lean` prints the axioms. -/
 @[default_target] lean_lib SystemFProofs where
-  roots := #[`EtnaLean.SystemF.Lib.FuelCounterexample, `EtnaLean.SystemF.Lib.Typ, `EtnaLean.SystemF.Lib.Env, `EtnaLean.SystemF.Lib.Rel, `EtnaLean.SystemF.Lib.Shift, `EtnaLean.SystemF.Lib.SubTrans, `EtnaLean.SystemF.Lib.Subst, `EtnaLean.SystemF.Lib.Preserve]
+  roots := #[`EtnaLean.SystemF.Lib.FuelCounterexample, `EtnaLean.SystemF.Lib.Typ, `EtnaLean.SystemF.Lib.Env, `EtnaLean.SystemF.Lib.Rel, `EtnaLean.SystemF.Lib.Shift, `EtnaLean.SystemF.Lib.SubTrans, `EtnaLean.SystemF.Lib.Subst, `EtnaLean.SystemF.Lib.Preserve, `EtnaLean.SystemF.Lib.Summary]
