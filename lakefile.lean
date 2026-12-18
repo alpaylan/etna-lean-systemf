@@ -15,3 +15,8 @@ variations), the properties, the strategies, and the runner's workload value. -/
 /-- The ETNA runner: `lake exe etna SystemF active <property|all> <strategy> [options]`. -/
 @[default_target] lean_exe etna where
   root := `Main
+
+/-- The correctness proofs about the correct code (`Lib/`). The `Axioms.lean` file is not built;
+`lake lean EtnaLean/SystemF/Lib/Axioms.lean` prints the axioms. -/
+@[default_target] lean_lib SystemFProofs where
+  roots := #[`EtnaLean.SystemF.Lib.FuelCounterexample]
