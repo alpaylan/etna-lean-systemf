@@ -1,0 +1,345 @@
+name = "systemf-lean"
+language = "Lean"
+description = "System F with subtyping property-based testing workload (Lean 4, Plausible)."
+
+strategies = ["bespoke", "bespokeRecursive", "typeBased"]
+
+mutations = [
+  "tshift_tvar_all",
+  "tshift_tvar_no_incr",
+  "tshift_all_no_incr",
+  "shift_var_all",
+  "shift_var_no_incr",
+  "shift_abs_no_incr",
+  "shift_typ_tabs_no_incr",
+  "tsubst_tvar_flip",
+  "tsubst_tvar_no_shift",
+  "tsubst_tvar_over_shift",
+  "tsubst_all_no_tshift",
+  "subst_var_flip",
+  "subst_var_no_decr",
+  "subst_abs_no_shift",
+  "subst_abs_no_incr",
+  "subst_tabs_no_shift",
+  "subst_typ_tabs_no_incr",
+  "subst_typ_tabs_no_shift",
+]
+
+# Baseline: no mutation active (marauders reset_all), i.e. the correct code; every property
+# should pass.
+[[tasks]]
+mutations = []
+tasks = [
+  { property = "SinglePreserve" },
+  { property = "MultiPreserve" },
+]
+
+# Each witness is the counterexample the seed-0 campaign (results/systemf-seed0.jsonl) found for
+# that (mutation, property), shrunk (--shrink), in the (arg1 ...) form: bespoke's where bespoke
+# finds it, otherwise bespokeRecursive's (see each witness's note).
+
+[[tasks]]
+mutations = ["tshift_tvar_all"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Var 2))))) (SystemF.Term.TApp (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))) (SystemF.Typ.Top))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Var 2))))) (SystemF.Term.TApp (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))) (SystemF.Typ.Top))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 31, symbol = "SystemF.Impl.tshift" }]
+
+[tasks.bug]
+short_name = "tshift_tvar_all"
+invariant = "tshift x ty must add one to exactly the type variables of ty at or above the cutoff x (which grows by one under each All), so that a type moved under one more type binder (getVar through an EBound; tsubst and substTyp under All / TAbs) still refers to the same binders, and pstep preserves the type of a closed well-typed term."
+how_triggered = "The TVar case ignores the cutoff and always returns TVar (1 + y), so tshift also renumbers the type variables bound inside the type: a variable of polymorphic type (e.g. All Top (Arr (TVar 0) (TVar 0))) looked up under a type binder, or a polymorphic type substituted under an All, gets a different type."
+
+[[tasks]]
+mutations = ["tshift_tvar_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 1))))) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 1))))) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 35, symbol = "SystemF.Impl.tshift" }]
+
+[tasks.bug]
+short_name = "tshift_tvar_no_incr"
+invariant = "tshift x ty must add one to exactly the type variables of ty at or above the cutoff x (which grows by one under each All), so that a type moved under one more type binder (getVar through an EBound; tsubst and substTyp under All / TAbs) still refers to the same binders, and pstep preserves the type of a closed well-typed term."
+how_triggered = "The TVar case returns TVar y unchanged, so tshift is the identity: getVar no longer shifts a term variable's type past the type binders bound after it, so a variable whose type mentions an outer type variable, used under a TAbs, gets a type that names the inner binder; a type beta step then exposes the mismatch."
+
+[[tasks]]
+mutations = ["tshift_all_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 44, symbol = "SystemF.Impl.tshift" }]
+
+[tasks.bug]
+short_name = "tshift_all_no_incr"
+invariant = "tshift x ty must add one to exactly the type variables of ty at or above the cutoff x (which grows by one under each All), so that a type moved under one more type binder (getVar through an EBound; tsubst and substTyp under All / TAbs) still refers to the same binders, and pstep preserves the type of a closed well-typed term."
+how_triggered = "Under All, tshift recurses with the same cutoff x instead of 1 + x, so the All's own bound type variable is shifted as if it were free: shifting a polymorphic type (getVar under a TAbs) breaks it."
+
+[[tasks]]
+mutations = ["shift_var_all"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 55, symbol = "SystemF.Impl.shift" }]
+
+[tasks.bug]
+short_name = "shift_var_all"
+invariant = "shift x t must add one to exactly the term variables of t at or above the cutoff x (which grows by one under each Abs), so that subst can move a term under an Abs without capture, and pstep preserves the type of a closed well-typed term."
+how_triggered = "The Var case ignores the cutoff and always returns Var (1 + y), so shift also renumbers variables bound inside the term: an argument with its own binders (e.g. the polymorphic identity) substituted under an Abs breaks."
+
+[[tasks]]
+mutations = ["shift_var_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 3)))))) (SystemF.Term.Var 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 3)))))) (SystemF.Term.Var 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 59, symbol = "SystemF.Impl.shift" }]
+
+[tasks.bug]
+short_name = "shift_var_no_incr"
+invariant = "shift x t must add one to exactly the term variables of t at or above the cutoff x (which grows by one under each Abs), so that subst can move a term under an Abs without capture, and pstep preserves the type of a closed well-typed term."
+how_triggered = "The Var case returns Var y unchanged, so shift is the identity: an open argument (a beta-redex under an Abs whose argument mentions the outer variable) substituted under another Abs is captured by it."
+
+[[tasks]]
+mutations = ["shift_abs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 67, symbol = "SystemF.Impl.shift" }]
+
+[tasks.bug]
+short_name = "shift_abs_no_incr"
+invariant = "shift x t must add one to exactly the term variables of t at or above the cutoff x (which grows by one under each Abs), so that subst can move a term under an Abs without capture, and pstep preserves the type of a closed well-typed term."
+how_triggered = "Under Abs, shift recurses with the same cutoff x instead of 1 + x, so the variable bound by the Abs is shifted as if it were free: an argument containing an Abs that uses its own variable, substituted under a binder, breaks."
+
+[[tasks]]
+mutations = ["shift_typ_tabs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 4))))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 84, symbol = "SystemF.Impl.shiftTyp" }]
+
+[tasks.bug]
+short_name = "shift_typ_tabs_no_incr"
+invariant = "shiftTyp x t must apply tshift x to every type annotation of t, the cutoff growing by one under each TAbs, so that subst can move a term under a TAbs without capture, and pstep preserves the type of a closed well-typed term."
+how_triggered = "Under TAbs, shiftTyp recurses with the same cutoff x instead of 1 + x, so the annotations inside a type abstraction shift its own bound type variable as if it were free: an argument containing a TAbs (e.g. the polymorphic identity) substituted under a TAbs changes type."
+
+[[tasks]]
+mutations = ["tsubst_tvar_flip"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Var 1)))))) (SystemF.Typ.Top)))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Var 1)))))) (SystemF.Typ.Top)))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 98, symbol = "SystemF.Impl.tsubst" }]
+
+[tasks.bug]
+short_name = "tsubst_tvar_flip"
+invariant = "tsubst ty x ty' must replace type variable x of ty by ty' (shifted by tshift 0 under each All), keep the type variables below x and lower those above x by one (their binder is gone), so that a type beta step and getTyp's TApp case give the right type, and pstep preserves the type of a closed well-typed term."
+how_triggered = "The TVar case lowers the type variables below x and keeps those above x, the reverse of the correct code: instantiating a type abstraction whose body mentions a type variable bound inside the body renumbers it."
+
+[[tasks]]
+mutations = ["tsubst_tvar_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 1) (SystemF.Term.Var 0)))) (SystemF.Typ.TVar 0)) (SystemF.Typ.TVar 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 1) (SystemF.Term.Var 0)))) (SystemF.Typ.TVar 0)) (SystemF.Typ.TVar 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 103, symbol = "SystemF.Impl.tsubst" }]
+
+[tasks.bug]
+short_name = "tsubst_tvar_no_shift"
+invariant = "tsubst ty x ty' must replace type variable x of ty by ty' (shifted by tshift 0 under each All), keep the type variables below x and lower those above x by one (their binder is gone), so that a type beta step and getTyp's TApp case give the right type, and pstep preserves the type of a closed well-typed term."
+how_triggered = "Type variables above x are not lowered, so after a type beta step under a type binder the body's references to outer type variables point one binder too far (or out of scope)."
+
+[[tasks]]
+mutations = ["tsubst_tvar_over_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Var 1)))))) (SystemF.Typ.Top)))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Var 1)))))) (SystemF.Typ.Top)))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 108, symbol = "SystemF.Impl.tsubst" }]
+
+[tasks.bug]
+short_name = "tsubst_tvar_over_shift"
+invariant = "tsubst ty x ty' must replace type variable x of ty by ty' (shifted by tshift 0 under each All), keep the type variables below x and lower those above x by one (their binder is gone), so that a type beta step and getTyp's TApp case give the right type, and pstep preserves the type of a closed well-typed term."
+how_triggered = "Type variables below x are lowered as well as those above it: instantiating a type abstraction whose body mentions a type variable bound inside the body renumbers it."
+
+[[tasks]]
+mutations = ["tsubst_all_no_tshift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 3) (SystemF.Term.Var 0)))))) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 3) (SystemF.Term.Var 0)))))) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 118, symbol = "SystemF.Impl.tsubst" }]
+
+[tasks.bug]
+short_name = "tsubst_all_no_tshift"
+invariant = "tsubst ty x ty' must replace type variable x of ty by ty' (shifted by tshift 0 under each All), keep the type variables below x and lower those above x by one (their binder is gone), so that a type beta step and getTyp's TApp case give the right type, and pstep preserves the type of a closed well-typed term."
+how_triggered = "Under All, ty' is not shifted, so an open type argument (one mentioning an outer type variable) substituted under a quantifier is captured by it: a type application with an open type argument, under a TAbs, of a type abstraction whose type has a nested All gets the wrong type."
+
+[[tasks]]
+mutations = ["subst_var_flip"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 1))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 1))))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 130, symbol = "SystemF.Impl.subst" }]
+
+[tasks.bug]
+short_name = "subst_var_flip"
+invariant = "subst t x t' must replace variable x of t by t' (shifted past each binder it is moved under: shift 0 under Abs, shiftTyp 0 under TAbs), keep the variables below x and lower those above x by one, so that a beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "The Var case lowers the variables below x and keeps those above x, the reverse of the correct code: in the body of a beta-redex the variables bound inside the body are renumbered."
+
+[[tasks]]
+mutations = ["subst_var_no_decr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.Var 1)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0))))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 2))) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0))))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 135, symbol = "SystemF.Impl.subst" }]
+
+[tasks.bug]
+short_name = "subst_var_no_decr"
+invariant = "subst t x t' must replace variable x of t by t' (shifted past each binder it is moved under: shift 0 under Abs, shiftTyp 0 under TAbs), keep the variables below x and lower those above x by one, so that a beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "Variables above x are not lowered, so after a beta step under a binder the body's references to outer variables point one binder too far (or out of scope)."
+
+[[tasks]]
+mutations = ["subst_abs_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 3)))))) (SystemF.Term.Var 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 3)))))) (SystemF.Term.Var 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 144, symbol = "SystemF.Impl.subst" }]
+
+[tasks.bug]
+short_name = "subst_abs_no_shift"
+invariant = "subst t x t' must replace variable x of t by t' (shifted past each binder it is moved under: shift 0 under Abs, shiftTyp 0 under TAbs), keep the variables below x and lower those above x by one, so that a beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "Under Abs, t' is not shifted, so an open argument (a beta-redex under an Abs whose argument mentions the outer variable) substituted under another Abs is captured by it."
+
+[[tasks]]
+mutations = ["subst_abs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 148, symbol = "SystemF.Impl.subst" }]
+
+[tasks.bug]
+short_name = "subst_abs_no_incr"
+invariant = "subst t x t' must replace variable x of t by t' (shifted past each binder it is moved under: shift 0 under Abs, shiftTyp 0 under TAbs), keep the variables below x and lower those above x by one, so that a beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "Under Abs, subst keeps looking for variable x instead of 1 + x, so in the body of a beta-redex it replaces the variable bound by an inner Abs instead of the redex's own variable."
+
+[[tasks]]
+mutations = ["subst_tabs_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.App (SystemF.Term.Abs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 1)))) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.App (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.All (SystemF.Typ.Top) (SystemF.Typ.Arr (SystemF.Typ.TVar 2) (SystemF.Typ.TVar 2))) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 1))))) (SystemF.Typ.Arr (SystemF.Typ.TVar 0) (SystemF.Typ.TVar 0))) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 1) (SystemF.Term.Var 0))))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 157, symbol = "SystemF.Impl.subst" }]
+
+[tasks.bug]
+short_name = "subst_tabs_no_shift"
+invariant = "subst t x t' must replace variable x of t by t' (shifted past each binder it is moved under: shift 0 under Abs, shiftTyp 0 under TAbs), keep the variables below x and lower those above x by one, so that a beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "Under TAbs, t' is not shifted by shiftTyp, so an argument whose annotations mention an outer type variable, substituted under a TAbs, has them captured by that TAbs."
+
+[[tasks]]
+mutations = ["subst_typ_tabs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))) (SystemF.Typ.Top)))", note = "bespoke, seed 0, shrunk" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0)))) (SystemF.Typ.Top)))", note = "bespoke, seed 0, shrunk" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 172, symbol = "SystemF.Impl.substTyp" }]
+
+[tasks.bug]
+short_name = "subst_typ_tabs_no_incr"
+invariant = "substTyp t x ty must apply tsubst _ x ty to every type annotation of t, x growing by one and ty shifted by tshift 0 under each TAbs, so that a type beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "Under TAbs, substTyp keeps x instead of 1 + x, so a type beta step replaces the type variable bound by an inner TAbs instead of the outer one."
+
+[[tasks]]
+mutations = ["subst_typ_tabs_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 1) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0))))) (SystemF.Typ.TVar 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 0) (SystemF.Term.TAbs (SystemF.Typ.TVar 1) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.Var 0))))) (SystemF.Typ.TVar 0))))", note = "bespokeRecursive, seed 0, shrunk (bespoke and typeBased do not find it in 10^5 tests)" }] },
+]
+
+[tasks.injection]
+kind = "marauders"
+files = ["EtnaLean/SystemF/Impl.lean"]
+locations = [{ file = "EtnaLean/SystemF/Impl.lean", line = 176, symbol = "SystemF.Impl.substTyp" }]
+
+[tasks.bug]
+short_name = "subst_typ_tabs_no_shift"
+invariant = "substTyp t x ty must apply tsubst _ x ty to every type annotation of t, x growing by one and ty shifted by tshift 0 under each TAbs, so that a type beta step of pstep preserves the type of a closed well-typed term."
+how_triggered = "Under TAbs, ty is not shifted, so an open type argument (one mentioning an outer type variable) substituted under a TAbs is captured by it."
