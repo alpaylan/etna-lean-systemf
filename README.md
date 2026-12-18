@@ -1,7 +1,8 @@
 # etna-lean-systemf
 
 System F with subtyping (F<:) property-based testing workload for
-[Etna](https://github.com/alpaylan/etna-cli) (Lean 4, [Plausible](https://github.com/leanprover-community/plausible)).
+[Etna](https://github.com/alpaylan/etna-cli) (Lean 4, [Plausible](https://github.com/leanprover-community/plausible)
+and [Basalt](https://github.com/hgoldstein95/basalt)).
 
 A native Lean 4 port (no extraction) of ETNA's System F workload: github.com/jwshii/etna,
 `workloads/Coq/SystemF` (line-by-line port, via etna-rocq-systemf: `Src/Impl.v`, `Src/Spec.v`,
@@ -10,6 +11,8 @@ and Racket workloads do; Rocq's version is a mutant, see below), with a second b
 ported from the Racket workload (etna-racket-systemf, `src/Generation.rkt`). Types and terms use de Bruijn indices for both term
 and type variables. The shared runner, test loop and property combinators come from
 [etna-lean-lib](https://github.com/alpaylan/etna-lean-lib).
+One more strategy, in the `basalt/` subpackage, runs the same properties under a Basalt generator
+([Basalt strategy](#basalt-strategy)).
 Part of [ephyra](https://github.com/datadog-labs/ephyra) (bug quantification).
 
 ## Usage
@@ -58,8 +61,9 @@ marauders reset                       # back to the correct code
 ```
 
 etna-cli does the same: it runs marauders `reset_all` + `set_variant` for the task's mutation,
-then the build step (`lake build`), then the `solve` step
-(`lake exe etna SystemF active ${property} ${strategy} --seed ${seed}`, run in `${workload_path}`).
+then the build steps (`lake build`), then the `solve` step (for the Plausible strategies:
+`lake exe etna SystemF active ${property} ${strategy} --seed ${seed}`, run in `${workload_path}`;
+for `basaltTypedSized` see [Basalt strategy](#basalt-strategy)).
 
 As in Rocq, the type checker (`getVar`, `getBound`, `promoteTVar`, `subCheck`, `getTyp`,
 `typeCheck`) is part of `Impl.lean` and calls `tshift` and `tsubst`, so under a `tshift_*` or
@@ -94,6 +98,11 @@ EtnaLean/SystemF/Registry.lean    the workload value for the runner (variant `ac
 Main.lean                         the runner (`Etna.runMain [SystemF.workload]`)
 etna.toml, steps.json, marauder.toml   Etna metadata
 results/systemf-seed0.jsonl       the seed-0 campaign (below)
+basalt/                           the Basalt strategy (a separate Lake package; "Basalt strategy")
+  BasaltSystemF/Gen.lean          the generator
+  BasaltSystemF/Props.lean        the properties as Basalt properties
+  BasaltSystemF/Main.lean         the runner `etna_basalt`
+results/systemf-basalt-seed0.jsonl   the Basalt strategy's campaign
 ```
 
 - **Properties**: `SinglePreserve` (one parallel reduction step `pstep` preserves the type, up to
@@ -116,6 +125,8 @@ results/systemf-seed0.jsonl       the seed-0 campaign (below)
     generators (`fetch-candidate-typs`, `gen:cand`, `gen:replace-typ`) are the working versions,
     and (4) its sizes are 4 and 4 (Rocq: 5 and 5). Each difference is noted in `Strategies.lean`
     (`Racket.*`, `TermAlgorithm.recursiveBodies`).
+  - `basaltTypedSized`: a Basalt generator, in the `basalt/` subpackage
+    ([Basalt strategy](#basalt-strategy)).
   - `typeBased`: derived `Arbitrary` for `Typ` and `Term` (the Rocq workload has no type-based
     generator for System F; this is the naive baseline STLC has). Almost no derived term is closed
     and well-typed (3 of 10^5 at seed 0), so it finds nothing.
@@ -132,9 +143,10 @@ results/systemf-seed0.jsonl       the seed-0 campaign (below)
 
 ## Campaign results
 
-`results/systemf-seed0.jsonl`: every (variant, property, strategy), seed 0, size 10, 10^5 attempts,
+`results/systemf-seed0.jsonl`: every (variant, property, Plausible strategy), seed 0, size 10, 10^5 attempts,
 with `--shrink` (120 runs; the `variant` field is the activated mutant, `base` for the correct code;
-each mutant ran as `active` after `marauders set`).
+each mutant ran as `active` after `marauders set`). The Basalt strategy's campaign is in
+[Basalt strategy](#basalt-strategy).
 
 - **Base code**: `bespoke` and `bespokeRecursive` pass both properties at 10^5 tests (and at 10^6,
   seed 0, not in the file); `typeBased` passes both with 3 tests and 99,997 discards.
@@ -148,8 +160,8 @@ each mutant ran as `active` after `marauders set`).
   `subst_abs_no_shift`, `subst_tabs_no_shift`, `subst_typ_tabs_no_shift`) at 10^5 tests, nor at
   10^6 (seed 0), nor `get_bound_no_shift`.
 - **`typeBased`** finds **0/38**.
-- **`get_bound_no_shift`** is found by no strategy, at 10^5 tests nor (`bespoke`, `bespokeRecursive`)
-  at 10^6 (seed 0).
+- **`get_bound_no_shift`** is found by no Plausible strategy, at 10^5 tests nor (`bespoke`,
+  `bespokeRecursive`) at 10^6 (seed 0). `basaltTypedSized` finds it at 10^7 attempts.
 
 Why `bespoke` misses 8 mutants: Rocq's `genExactTerm` builds the bodies of `Abs` and `TAbs` with
 `genExactTerm0`, which has no applications, so every `App` and `TApp` it generates is outside every
@@ -162,18 +174,19 @@ of them, and small hand-made terms also fail on each (for example `Abs Top (App 
 for `subst_var_no_decr`). For comparison, the Racket workload's published results have both of its
 bespoke strategies solving all 18 mutants under both properties.
 
-Why no strategy finds `get_bound_no_shift`: both bespoke generators build a term of an exact type
+Why neither bespoke generator finds `get_bound_no_shift`: both build a term of an exact type
 (a function at exactly `Arr ty1 ty` for an argument of type exactly `ty1`, a type application whose
 argument equals the bound), so their terms type-check without subsumption: `promoteTVar` never has
 to follow a type variable's bound and `subCheck` never has to follow one either. `getBound`'s
 result is then used only by `wfTyp`, which looks only at whether a bound exists, and the shift does
 not change that. Triggering the mutant needs a variable whose type is a type variable used through
-its bound (like `b b` with `b : B`, `B <: Top→A` above), which neither generator produces.
+its bound (like `b b` with `b : B`, `B <: Top→A` above), which neither generator produces
+(`basaltTypedSized` does).
 
 The etna.toml tasks are all 38 (mutation, property) pairs, all active. Each witness is that
 campaign row's shrunk counterexample, `bespoke`'s where `bespoke` finds the pair and
 `bespokeRecursive`'s otherwise, and for `get_bound_no_shift` the hand-made 13-node term above
-(each witness's `note` says which), written as `(arg1 ...)`: the input `repr`s with whitespace
+(which is also `basaltTypedSized`'s shrunk counterexample; each witness's `note` says which), written as `(arg1 ...)`: the input `repr`s with whitespace
 collapsed, each non-atomic one in parentheses (the Rocq workloads' form). Every witness passes both properties on the correct code and fails its property on its
 mutant.
 
@@ -181,6 +194,111 @@ mutant.
 etna-cli runs the correct code too. Each mutation group has a `[tasks.injection]` block (`kind =
 "marauders"`, the line of the variant's header in `EtnaLean/SystemF/Impl.lean` and the function it
 is in) and a `[tasks.bug]` block (the invariant the mutant breaks, and how).
+
+## Basalt strategy
+
+One more strategy, `basaltTypedSized`, runs the same 2 properties (the active `Impl.lean`'s
+`Spec.props`, called, not copied) under [Basalt](https://github.com/hgoldstein95/basalt) (commit
+`ffca97ec79534b2f75b50058cfb8655a24416920`), a library of random generators for PBT, as
+etna-lean-stlc's Basalt strategies do. There is no unbounded `basaltTyped` (STLC has one, below).
+
+**Packaging.** As in etna-lean-stlc: Basalt requires Mathlib (`v4.36.0`) and SplitMix, so it lives in
+its own Lake package, `basalt/` (`basalt/lakefile.lean`, its own `lake-manifest.json`, the same pins
+as etna-lean-stlc's): it requires this workload (`require «etna-lean-systemf» from ".."`, which
+brings etna-lean-lib) and Basalt. The root package does not depend on it and stays Mathlib-free.
+There is one Plausible in `basalt/`: etna-lean-lib's (`v4.36.0`) and Mathlib `v4.36.0`'s (`main`)
+are the same commit, `054b228`, so nothing is overridden.
+
+**Generator** (`basalt/BasaltSystemF/Gen.lean`). Basalt has no System F example, so this follows its
+STLC example (`BasaltExamples/STLC/GenType.lean`: `genType`; `BasaltExamples/STLC/GenTerm.lean`:
+`varsWithType`, `genZero`, `genTerm`; MIT license, Copyright (c) 2026 Harrison Goldstein & Ernest
+Ng, kept in the file's header), as etna-lean-stlc ports it, extended to System F with subtyping and
+bounded by Basalt's sizing combinator as etna-lean-stlc's `genTypeSized` / `genTermSized` are
+(`Basalt/Sized.lean`: `Sized.sized` / `Sized.resize`, run with `WithSize` at size 5, `bespoke`'s
+depth). The algorithm is ported, not code:
+
+- a type first: `genTypeSized n` over `n` bound type variables is, with probability 1/2, a leaf
+  (`Top` or a type variable in scope, uniformly), otherwise `Arr` or `All` (its body over one more
+  type variable) of two recursive draws; the closed type is redrawn until it is inhabited (`zero`);
+- then a term whose type is a subtype of it, `genTermSized e τ`, uniformly among: the smallest term
+  (`genZero`); a variable whose type is below `τ` (`varsBelow`: equal, `τ = Top`, through type
+  variables' bounds, arrows); `App e1 e2` at an inhabited argument type `A` drawn by `genTypeSized`,
+  `e1` at `Arr A τ` and `e2` at `A`; the introduction form of `τ` (`Abs` / `TAbs` with a recursively
+  generated body; for `Top`, a term of a drawn type; none for a type variable); and `TApp e1 S`, with
+  a bound `B` drawn by `genTypeSized`, a bound-respecting argument `S <: B` (`genSubtype`: `B`, a
+  type variable below `B`, or a structural subtype), and `e1` at `All B T`, where `T` is
+  `tshift 0 τ` with some occurrences of `S` replaced by the new type variable (`abstractTyp`), so the
+  type application has type `τ`.
+
+At size `k + 1` the recursive calls and drawn types are at size `k`; at size 0 only the smallest
+term and a variable remain. Bodies are generated recursively, so redexes have open arguments;
+bounds mention outer type variables; and variables are used through their bounds, so `getBound`'s
+result is reachable. The generator does not call the implementation under test (it uses the root
+package's generator copy of `tshift` and its own copy of the correct `getBound`), so the inputs do
+not depend on the active mutant. On the correct code no draw is discarded (0 of 10^6 at seed 0), and
+the draws have 28 type and term nodes on average, at most 177 (10^5 draws, seed 0).
+
+Why no unbounded variant: the same generator without the size bound (measured with an earlier
+`varsBelow` that did not use arrow subtyping) is critical, as Basalt's STLC one is (one recursive
+call expected per draw where no variable fits), and in practice much heavier-tailed: in the first
+300 draws (seed 0) the terms average 23,054 type and term nodes, the largest 2,195,135, and on the
+correct code 100 attempts took 5.9 s while 300 did not finish in 120 s, nor 1,000 in 600 s (the
+time goes to the properties' reduction and type checking of the huge terms). It cannot complete a
+10^5 campaign, so it is not registered (STLC's `basaltTyped` passes 10^4 attempts and exceeds 20 GB
+at 2·10^4).
+
+Each property draws its one `Term` argument from the generator, then `assume`s on `none` and
+`check`s on `some b` (`basalt/BasaltSystemF/Props.lean`).
+
+**Running.** When running standalone, fetch Mathlib's build cache in `basalt/` once before the first
+Basalt build (under etna-cli the setup step does it, below); without it Lake builds Mathlib from
+source:
+
+```
+cd basalt
+lake exe cache get
+lake build
+lake exe etna_basalt SystemF active <property|all> basaltTypedSized [--seed N] [--attempts N]
+                     [--shrink] [--shrink-steps N]
+```
+
+The JSON line is the root runner's. A run tests the Basalt property at its `IO` interpretation
+(SplitMix), the generator reseeded with `SplitMix.ofSeed seed` before each property, so it is
+deterministic in its seed and attempt budget. It makes at most `--attempts` attempts (discards
+included, default 200000) or stops at the first failure, as the root runner does. `size` is 5,
+`gen_errors` is always 0 (a Basalt draw cannot fail), and there is no `--size`. With `--shrink`, the
+failing input is drawn again from the generator state saved before the failing attempt and shrunk
+with etna-lean-lib's greedy shrinker and the root package's `Shrinkable Term` (the root runner's
+`shrunk`).
+
+`steps.json` keys its setup, build and solve steps on the strategy (a `Match` over the tags
+`plausible` and `basalt`), as etna-lean-stlc's. For `basaltTypedSized`, setup fetches Mathlib's cache
+in `basalt/` once per workload checkout (`"once": true`) and the build runs `lake build` at the root
+and then in `basalt/`; for a Plausible strategy both are no-ops beyond the root `lake build`, so a
+Plausible experiment never downloads or builds Mathlib. etna-cli builds before each task whose
+strategy needs a different build than the last one, so Basalt is built outside the timed solve.
+Solve runs `lake exe etna ...` at the root or `lake exe etna_basalt ...` in `basalt/`. This needs
+etna-cli 0.2.1 or later (strategy-keyed builds).
+
+**Results.** `results/systemf-basalt-seed0.jsonl`: every (variant, property), seed 0, 10^5 attempts,
+with `--shrink` (the `variant` field is the activated mutant, `base` for the correct code), and the
+two `get_bound_no_shift` rows rerun at 10^7 attempts.
+
+- Base code: passes both properties at 10^5 tests (and at 10^6, seed 0, not in the file), with no
+  discards.
+- It finds **36/38** (mutation, property) pairs at 10^5 attempts, the same as `bespokeRecursive`:
+  all but `get_bound_no_shift`'s two, including the 8 mutants `bespoke` cannot trigger (median 529
+  tests to the failure, at most 61,837 for `subst_tabs_no_shift`, every run under 1.1 s). The shrunk
+  counterexamples are 132-760 bytes.
+- **`get_bound_no_shift`**: not found at 10^5 attempts (99,876 tests, 124 discards), found under both
+  properties at 10^7 attempts after 6,886,410 tests (about 55 s), and shrunk to exactly the hand-made
+  13-node witness above (no Plausible strategy finds it at 10^6). The discards show that the
+  generator reaches the mutant's `getBound` (on the correct code there are none): the mutant's type
+  checker rejects generated terms that the correct one accepts, because they use a bound that the
+  missing shift misreads. A failure needs more: such a use, under a type abstraction that a type application then
+  instantiates, typed by the mutant at a type the reduct does not have. The smallest one is at the
+  generator's full depth (`TApp`, `TAbs`, `TAbs`, `Abs`, `App`, `Var` at sizes 5 to 0), with the
+  type application's body abstracting exactly the right occurrence, hence the rarity.
 
 ## Open questions
 

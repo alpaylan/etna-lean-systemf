@@ -1,8 +1,8 @@
 name = "systemf-lean"
 language = "Lean"
-description = "System F with subtyping property-based testing workload (Lean 4, Plausible)."
+description = "System F with subtyping property-based testing workload (Lean 4, Plausible and Basalt)."
 
-strategies = ["bespoke", "bespokeRecursive", "typeBased"]
+strategies = ["bespoke", "bespokeRecursive", "typeBased", "basaltTypedSized"]
 
 mutations = [
   "tshift_tvar_all",
@@ -37,7 +37,9 @@ tasks = [
 
 # Each witness is the counterexample the seed-0 campaign (results/systemf-seed0.jsonl) found for
 # that (mutation, property), shrunk (--shrink), in the (arg1 ...) form: bespoke's where bespoke
-# finds it, otherwise bespokeRecursive's, otherwise a hand-made one (see each witness's note).
+# finds it, otherwise bespokeRecursive's, otherwise a hand-made one (see each witness's note). The
+# Basalt campaign (results/systemf-basalt-seed0.jsonl) replaces none: get_bound_no_shift, the only
+# pair with a hand-made witness, it finds only at 10^7 attempts, and shrinks to that same term.
 
 [[tasks]]
 mutations = ["tshift_tvar_all"]
@@ -348,8 +350,8 @@ how_triggered = "Under TAbs, ty is not shifted, so an open type argument (one me
 [[tasks]]
 mutations = ["get_bound_no_shift"]
 tasks = [
-  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))", note = "hand-made (no strategy finds it in 10^5 tests at seed 0); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)" }] },
-  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))", note = "hand-made (no strategy finds it in 10^5 tests at seed 0); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)" }] },
+  { property = "SinglePreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))", note = "hand-made (no strategy finds it in 10^5 tests at seed 0; basaltTypedSized finds it at seed 0 in 6,886,410 tests and shrinks it to this term); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))", note = "hand-made (no strategy finds it in 10^5 tests at seed 0; basaltTypedSized finds it at seed 0 in 6,886,410 tests and shrinks it to this term); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)" }] },
 ]
 
 [tasks.injection]
