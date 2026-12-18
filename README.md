@@ -300,6 +300,29 @@ two `get_bound_no_shift` rows rerun at 10^7 attempts.
   generator's full depth (`TApp`, `TAbs`, `TAbs`, `Abs`, `App`, `Var` at sizes 5 to 0), with the
   type application's body abstracting exactly the right occurrence, hence the rarity.
 
+## Proofs
+
+The branch [`correctness-proofs`](https://github.com/alpaylan/etna-lean-systemf/tree/correctness-proofs)
+proves what the correct code (no mutant active) satisfies, in `EtnaLean/SystemF/Lib/` (no bug
+quantification; `#print axioms` of every theorem in `Lib/Axioms.lean` is within `propext`,
+`Classical.choice`, `Quot.sound`):
+
+- **The properties as written are false for the correct code, by fuel alone**
+  (`Lib/FuelCounterexample.lean`, checked by `decide`). `getTyp 40` accepts annotations of any depth
+  that are never compared, while the reduct is checked by `typeCheck` with fuel 1000:
+  `fuelWitness 999` fails both properties and `fuelWitness 998` passes; `innerFuelWitness` runs out
+  of fuel inside the reduct's own typing at 1000.
+- **Preservation holds modulo fuel** (`Lib/Preserve.lean`): if `getTyp f Empty t = some ty` for any
+  fuel `f`, then the reduct of `pstep t`, and of `multistep k pstep t` for any `k`, type-checks at
+  `ty` for every fuel `n ≥ N` (`pstep_preserves_mod_fuel`, `multistep_preserves_mod_fuel`); so every
+  `some false` of `SinglePreserve` or `MultiPreserve` is a fuel failure
+  (`prop_SinglePreserve_false_fuel`, `prop_MultiPreserve_false_fuel`). The proof goes through
+  fuel-free `Sub`/`Promote`/`Typed` relations, sound and complete for `subCheck`/`promoteTVar`/
+  `getTyp`, with transitivity and narrowing of subtyping (POPLmark 1A) and substitution lemmas;
+  about 1,900 lines.
+- Before the `getBound` fix above, the properties also failed on the 13-node term in
+  [`getBound`](#getbound-the-one-difference-from-rocq), for a real reason: Rocq's checker is unsound.
+
 ## Open questions
 
 - **Seeds.** The `solve` step passes etna-cli's per-trial `${seed}`; the campaign in `results/` used
