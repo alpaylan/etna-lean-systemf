@@ -1,6 +1,6 @@
 # systemf-lean — Injected Bugs
 
-System F with subtyping property-based testing workload (Lean 4, Plausible).
+System F with subtyping property-based testing workload (Lean 4, Plausible and Basalt).
 
 Total mutations: 19
 
@@ -73,10 +73,10 @@ Total mutations: 19
 
 ## Framework Coverage
 
-| Property | bespoke | bespokeRecursive | typeBased |
-|----------|--------:|-----------------:|----------:|
-| `SinglePreserve` | ✓ | ✓ | ✓ |
-| `MultiPreserve` | ✓ | ✓ | ✓ |
+| Property | bespoke | bespokeRecursive | typeBased | basaltTypedSized |
+|----------|--------:|-----------------:|----------:|-----------------:|
+| `SinglePreserve` | ✓ | ✓ | ✓ | ✓ |
+| `MultiPreserve` | ✓ | ✓ | ✓ | ✓ |
 
 ## Bug Details
 
@@ -90,8 +90,8 @@ Total mutations: 19
 - **Location**: `EtnaLean/SystemF/Impl.lean:247` (inside `SystemF.Impl.getBound`)
 - **Property**: `SinglePreserve`, `MultiPreserve`
 - **Witness(es)**:
-  - `((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))` — hand-made (no strategy finds it in 10^5 tests at seed 0); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)
-  - `((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))` — hand-made (no strategy finds it in 10^5 tests at seed 0); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)
+  - `((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))` — hand-made (no strategy finds it in 10^5 tests at seed 0; basaltTypedSized finds it at seed 0 in 6,886,410 tests and shrinks it to this term); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)
+  - `((SystemF.Term.TApp (SystemF.Term.TAbs (SystemF.Typ.Top) (SystemF.Term.TAbs (SystemF.Typ.Arr (SystemF.Typ.Top) (SystemF.Typ.TVar 0)) (SystemF.Term.Abs (SystemF.Typ.TVar 0) (SystemF.Term.App (SystemF.Term.Var 0) (SystemF.Term.Var 0))))) (SystemF.Typ.Top)))` — hand-made (no strategy finds it in 10^5 tests at seed 0; basaltTypedSized finds it at seed 0 in 6,886,410 tests and shrinks it to this term); one of the 6 smallest failing closed terms (13 type and term nodes, exhaustive search)
 - **Invariant violated**: getBound e x must return type variable x's bound shifted into e (tshift 0 once per EBound from where it was bound out to e, as getVar shifts a variable's type), so that promoteTVar and subCheck chase bounds that refer to the right binders, and the type checker accepts only terms whose reducts keep their type.
 - **How the mutation triggers**: Rocq's getBound (Impl.v), which returns the bound unshifted, in the environment where it was bound: a bound that mentions an outer type variable is read one binder too close per type binder in between. In env [A<:Top, B<:Top→A] it reads B's bound as Top→B, so the checker accepts ΛA. ΛB<:(Top→A). λb:B. b b at type B→B; instantiating A renumbers the bounds and the reduct gets type B→Top, not a subtype of B→B.
 
