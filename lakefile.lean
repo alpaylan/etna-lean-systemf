@@ -20,3 +20,11 @@ variations), the properties, the strategies, and the runner's workload value. -/
 `lake lean EtnaLean/SystemF/Lib/Axioms.lean` prints the axioms. -/
 @[default_target] lean_lib SystemFProofs where
   roots := #[`EtnaLean.SystemF.Lib.FuelCounterexample, `EtnaLean.SystemF.Lib.Typ, `EtnaLean.SystemF.Lib.Env, `EtnaLean.SystemF.Lib.Rel, `EtnaLean.SystemF.Lib.Shift, `EtnaLean.SystemF.Lib.SubTrans, `EtnaLean.SystemF.Lib.Subst, `EtnaLean.SystemF.Lib.Preserve, `EtnaLean.SystemF.Lib.Summary]
+
+/-- The bug-quantification proofs: the per-mutant modules (`Variants/`: `Sf` is the base code,
+`Sb_<m>` is `Impl.lean` with marauders variant `m` active, `SpecLib<v>` / `Spec<v>` the helpers and
+properties over variant `v`, generated, not edited) and the per-mutant claims (`Claims/<m>/`, added
+to `globs` by `import_pred_systemf.py` with the first claim). The claims need every variant side by
+side, which a single marauders-activated `Impl.lean` cannot give. -/
+@[default_target] lean_lib SystemFClaims where
+  globs := #[.submodules `EtnaLean.SystemF.Variants]
