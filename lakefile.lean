@@ -27,4 +27,4 @@ properties over variant `v`, generated, not edited) and the per-mutant claims (`
 to `globs` by `import_pred_systemf.py` with the first claim). The claims need every variant side by
 side, which a single marauders-activated `Impl.lean` cannot give. -/
 @[default_target] lean_lib SystemFClaims where
-  globs := #[.submodules `EtnaLean.SystemF.Variants]
+  globs := #[.submodules `EtnaLean.SystemF.Variants, .submodules `EtnaLean.SystemF.Claims]
