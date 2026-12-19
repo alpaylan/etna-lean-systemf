@@ -1,5 +1,5 @@
 import EtnaLean.SystemF.Base
--- GENERATED from SystemF/Impl.lean with marauders variant `get_bound_no_shift` active, in namespace SystemF.Sb_get_bound_no_shift; kept for the proofs. Do not edit.
+-- GENERATED from SystemF/Impl.lean with marauders variant `get_bound_no_shift` active, in namespace SystemF.Sb_get_bound_no_shift; kept for the proofs. Do not edit (except: getBound's docstring, which described the base code).
 set_option linter.unusedVariables false
 /-!
 # ETNA System F: the implementation, with its mutants
@@ -127,14 +127,7 @@ def getVar : Env → Nat → Option Typ
   | EVar _ ty, 0 => some ty
   | EVar e' _, x' => getVar e' (x' - 1)
 
-/-- The bound of type variable `x` (shifted over the type variables bound after it, as `getVar`
-shifts a variable's type). Rocq's `getBound` (Impl.v) returns the bound unshifted, i.e. in the
-environment where it was bound rather than in `e`; ETNA's Haskell FSUB (`src/Util.hs`) and Racket
-(`src/Util.rkt`) workloads shift it, and the base code here follows them. Rocq's version is the
-mutant `get_bound_no_shift`: it accepts `ΛA<:Top. ΛB<:(Top→A). λb:B. b b` at type `B→B` (it reads
-`B`'s bound as `Top→B`), so for example
-`TApp (TAbs Top (TAbs (Arr Top (TVar 0)) (Abs (TVar 0) (App (Var 0) (Var 0))))) Top` steps to a term
-whose type is not a subtype of the input's. -/
+/-- The bound of type variable `x`, as stored in the environment (not shifted). -/
 def getBound : Env → Nat → Option Typ
   | .Empty, _ => none
   | EVar e' _, x' => getBound e' x'
